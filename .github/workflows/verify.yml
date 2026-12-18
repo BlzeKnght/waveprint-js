@@ -1,0 +1,16 @@
+name: Verify Waveprint
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node --check studio.js
+      - run: npm test
+      - run: npm install --no-save --ignore-scripts --no-audit playwright-core@1.66.0
+      - run: node tests/browser.cjs
