@@ -1,1 +1,8 @@
-{"name":"waveprint-js","version":"1.0.0","private":true,"scripts":{"test":"node --test tests/audio.test.js"}}
+{
+  "name": "waveprint-js",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/audio.test.js"
+  }
+}

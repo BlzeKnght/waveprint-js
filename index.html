@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: data:"
+    />
+    <title>Waveprint — Sound to paper</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="audio.js"></script>
+    <script defer src="studio.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong><i>✳</i> Waveprint</strong
+        ><button id="import">＋ Open audio</button
+        ><input type="file" hidden id="file" accept="audio/*" />
+      </header>
+      <div class="work">
+        <section class="press" aria-label="Album artwork">
+          <canvas
+            id="art"
+            width="1800"
+            height="1800"
+            aria-label="Radial print based on the loaded audio"
+          ></canvas>
+        </section>
+        <section class="desk">
+          <div class="line">
+            <span id="source">Original loop</span
+            ><button id="demo" hidden>Restore demo ↺</button>
+          </div>
+          <h1 id="title">After Hours</h1>
+          <div class="player">
+            <button id="play" aria-label="Play">▶</button>
+            <div class="strip">
+              <canvas width="900" height="130" id="wave"></canvas
+              ><input
+                id="seek"
+                type="range"
+                min="0"
+                step=".01"
+                value="0"
+                aria-label="Seek track"
+              />
+            </div>
+          </div>
+          <div class="times">
+            <output id="elapsed">00:00</output><span id="length"></span>
+          </div>
+          <div class="line">Ink set <span id="palette"></span></div>
+          <div id="inks"></div>
+          <label for="detail" class="line"
+            >Groove depth <output id="depth">65</output></label
+          >
+          <input id="detail" type="range" min="0" max="100" value="65" />
+          <button id="save">Save print <span>PNG ↓</span></button>
+          <p id="status" role="status">
+            Drop audio here · Up to 20 MB and 5 minutes
+          </p>
+        </section>
+      </div>
+      <footer>
+        <span>WAVEPRINT / LOCAL AUDIO STUDIO</span><span>1800 × 1800 PX</span>
+      </footer>
+    </main>
+  </body>
+</html>
