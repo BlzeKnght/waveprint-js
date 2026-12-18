@@ -1,0 +1,8 @@
+build/
+node_modules/
+*.wav
+*.mp3
+*.m4a
+*.ogg
+.env
+*.log
