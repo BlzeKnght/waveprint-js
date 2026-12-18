@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { analyse, compose } = require("../audio");
+const { analyse, compose, echoGains, encodeWav } = require("../audio");
 test("RMS retains relative energy", () =>
   assert.deepEqual([...analyse([[1, 1, 0.5, 0.5]], 2).energy], [1, 0.5]));
 test("opposite stereo channels do not cancel", () =>
@@ -21,4 +21,34 @@ test("original loop is bounded and deterministic", () => {
   assert.equal(a.length, 192000);
   assert.ok(a.every((v) => Math.abs(v) < 1));
   assert.deepEqual(a, compose(8000));
+});
+test("echo starts dry and every mix preserves unity gain", () => {
+  assert.deepEqual(echoGains(0), [1, 0, 0, 0]);
+  for (let percent = 1; percent <= 100; percent++) {
+    const gains = echoGains(percent);
+    assert.ok(Math.abs(gains.reduce((a, b) => a + b, 0) - 1) < 1e-12);
+    assert.ok(gains.every((v, i) => v > 0 && (!i || v < gains[i - 1])));
+  }
+});
+test("WAV encodes stereo frames in order and clamps sample peaks", async () => {
+  const channels = [
+    [2, -0.5],
+    [-2, 0.5],
+  ];
+  const wav = encodeWav({
+    numberOfChannels: 2,
+    length: 2,
+    sampleRate: 48000,
+    getChannelData: (i) => channels[i],
+  });
+  const file = Buffer.from(await wav.arrayBuffer());
+  assert.equal(file.toString("ascii", 0, 4), "RIFF");
+  assert.equal(file.readUInt32LE(4), file.length - 8);
+  assert.equal(file.readUInt16LE(22), 2);
+  assert.equal(file.readUInt32LE(28), 192000);
+  assert.equal(file.readUInt32LE(40), 8);
+  assert.deepEqual(
+    [44, 46, 48, 50].map((pos) => file.readInt16LE(pos)),
+    [32767, -32768, -16384, 16384],
+  );
 });

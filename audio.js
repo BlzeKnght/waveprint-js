@@ -71,4 +71,109 @@ function compose(rate) {
   }
   return samples;
 }
-if (typeof module !== "undefined") module.exports = { analyse, compose };
+
+const echoSpacing = 0.3;
+const repeatWeights = [0.58, 0.28, 0.14];
+
+// Keep the gains summing to one, even when the original and repeats coincide.
+function echoGains(percent) {
+  const mix = percent / 200;
+  return [1 - mix, ...repeatWeights.map((weight) => weight * mix)];
+}
+
+// Live playback and offline export share the same timing and gain settings.
+function startMix(ctx, audio, offset, percent, onEnd) {
+  const start = ctx.currentTime;
+  const voices = echoGains(percent).map((level, index) => {
+    const source = ctx.createBufferSource();
+    source.buffer = audio;
+    const gain = ctx.createGain();
+    gain.gain.value = level;
+    source.connect(gain).connect(ctx.destination);
+    // Seeking into a repeat should sound like reaching that time through playback.
+    const position = offset - index * echoSpacing;
+    source.start(start + Math.max(0, -position), Math.max(0, position));
+    return { source, gain };
+  });
+
+  if (onEnd) {
+    voices[0].source.onended = () => {
+      if (percent === 0) onEnd();
+    };
+    voices.at(-1).source.onended = onEnd;
+  }
+
+  return {
+    started: start - offset,
+    setEcho(value) {
+      percent = value;
+      const now = ctx.currentTime;
+      echoGains(value).forEach((level, index) => {
+        voices[index].gain.gain.setTargetAtTime(level, now, 0.012);
+      });
+    },
+    stop() {
+      for (const { source, gain } of voices) {
+        source.onended = null;
+        source.stop();
+        source.disconnect();
+        gain.disconnect();
+      }
+    },
+  };
+}
+
+async function renderMix(audio, percent) {
+  if (percent === 0) return audio;
+  const tail = Math.round(
+    audio.sampleRate * echoSpacing * repeatWeights.length,
+  );
+  const offline = new OfflineAudioContext(
+    audio.numberOfChannels,
+    audio.length + tail,
+    audio.sampleRate,
+  );
+  startMix(offline, audio, 0, percent);
+  return offline.startRendering();
+}
+
+// Interleave channels in little-endian signed PCM, with a standard RIFF header.
+function encodeWav(audio) {
+  const count = audio.numberOfChannels;
+  const channels = Array.from({ length: count }, (_, i) =>
+    audio.getChannelData(i),
+  );
+  const frameBytes = count * 2;
+  const size = audio.length * frameBytes;
+  const bytes = new Uint8Array(44 + size);
+  const view = new DataView(bytes.buffer);
+  const ascii = new TextEncoder();
+  bytes.set(ascii.encode("RIFF"), 0);
+  view.setUint32(4, 36 + size, true);
+  bytes.set(ascii.encode("WAVEfmt "), 8);
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, count, true);
+  view.setUint32(24, audio.sampleRate, true);
+  view.setUint32(28, audio.sampleRate * frameBytes, true);
+  view.setUint16(32, frameBytes, true);
+  view.setUint16(34, 16, true);
+  bytes.set(ascii.encode("data"), 36);
+  view.setUint32(40, size, true);
+  let cursor = 44;
+  for (let i = 0; i < audio.length; i++) {
+    for (const channel of channels) {
+      const value = Math.max(-1, Math.min(1, channel[i]));
+      view.setInt16(
+        cursor,
+        Math.round(value * (value < 0 ? 32768 : 32767)),
+        true,
+      );
+      cursor += 2;
+    }
+  }
+  return new Blob([bytes], { type: "audio/wav" });
+}
+
+if (typeof module !== "undefined")
+  module.exports = { analyse, compose, echoGains, encodeWav };

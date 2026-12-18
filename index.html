@@ -51,13 +51,22 @@
           <div class="times">
             <output id="elapsed">00:00</output><span id="length"></span>
           </div>
+          <div class="line">
+            <label for="echo">Audio echo</label>
+            <output for="echo" id="amount">Off</output>
+          </div>
+          <input id="echo" type="range" min="0" max="100" value="0" />
           <div class="line">Ink set <span id="palette"></span></div>
           <div id="inks"></div>
-          <label for="detail" class="line"
-            >Groove depth <output id="depth">65</output></label
-          >
+          <div class="line">
+            <label for="detail">Cover groove depth</label>
+            <output for="detail" id="depth">65</output>
+          </div>
           <input id="detail" type="range" min="0" max="100" value="65" />
-          <button id="save">Save print <span>PNG ↓</span></button>
+          <div class="downloads">
+            <button id="save">Save print <span>PNG ↓</span></button>
+            <button id="saveAudio">Save audio <span>WAV ↓</span></button>
+          </div>
           <p id="status" role="status">
             Drop audio here · Up to 20 MB and 5 minutes
           </p>

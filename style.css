@@ -22,7 +22,7 @@ header,
 footer,
 .line,
 .times,
-#save,
+.downloads button,
 .player,
 #inks {
   display: flex;
@@ -142,7 +142,7 @@ h1 {
   margin: 0;
 }
 .times {
-  margin: 0 0 30px 84px;
+  margin: 0 0 18px 84px;
 }
 #inks {
   gap: 14px;
@@ -160,20 +160,45 @@ h1 {
   outline: 2px solid;
   outline-offset: 4px;
 }
-#detail {
+#detail,
+#echo {
   width: 100%;
-  margin: 19px 0 30px;
+  margin: 14px 0 22px;
   accent-color: var(--ink);
 }
-#save {
-  width: 100%;
-  padding: 18px;
+#echo {
+  accent-color: #e44119;
+}
+#amount {
+  color: #a12c11;
+}
+.downloads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.downloads button {
+  padding: 16px 13px;
   background: var(--ink);
   color: var(--paper);
-  font-size: 18px;
+  font-size: 16px;
 }
-#save span {
-  font: 14px monospace;
+#saveAudio {
+  background: var(--hot);
+  color: var(--ink);
+}
+#saveAudio:disabled {
+  cursor: progress;
+}
+.downloads span {
+  font: 12px monospace;
+}
+@media (max-width: 420px), (min-width: 801px) and (max-width: 940px) {
+  .downloads button {
+    flex-direction: column;
+    gap: 4px;
+    padding: 11px 5px;
+  }
 }
 #status {
   text-align: center;

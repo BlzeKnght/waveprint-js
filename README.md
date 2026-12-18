@@ -8,10 +8,10 @@ Turn a sound into a record sleeve. Waveprint takes the changing energy of a reco
 
 Download the source from GitHub, extract the ZIP and double-click **index.html** in Chrome. The browser runs the entire studio locally. The included 24-second composition, *After Hours*, is synthesized in JavaScript.
 
-1. Press Play and drag across the waveform to seek.
-2. Choose an ink set and adjust Groove depth. At zero the base curves are visible. Higher settings bring out changes in the recording.
+1. Press Play. Slide **Audio echo** from Off to 100% to hear three fading repeats. Drag across the waveform to seek.
+2. Choose an ink set and adjust **Cover groove depth** to change how strongly the recording shapes the artwork.
 3. Select Open audio or drop a file on the page. Try a short WAV or MP3. The filename becomes the title, so rename it before importing if you plan to share the artwork.
-4. Click Save print to download a 1800 × 1800 PNG. Restore demo returns to the original composition.
+4. **Save audio** renders the entire track as a 16-bit WAV at the current echo setting. With echo enabled, the file includes a 0.9-second tail. **Save print** downloads the 1800 × 1800 PNG. Both actions create new files.
 
 ## Design
 
@@ -20,7 +20,9 @@ flowchart LR
  A[Local file] --> B[Web Audio decoder]
  C[Seeded synthesizer] --> D[AudioBuffer]
  B --> D
- D --> E[Playback and seek]
+ D --> E[Echo mixer]
+ E --> P[Playback and seek]
+ E --> W[Offline render and WAV export]
  D --> F[RMS and sample differences]
  F --> G[Waveform]
  F --> H[Radial canvas]
@@ -30,7 +32,9 @@ flowchart LR
 
 **audio.js** divides the track into 720 time bins. It computes root-mean-square amplitude and the mean absolute difference between consecutive samples. Combining channel power before taking the square root preserves opposite-phase stereo signals. Independent peak normalization maps each series into the range 0–1. Silence takes a zero-safe path.
 
-**studio.js** draws 92 rotated contours with 720 points each. Each angle corresponds to a position in the recording. A sinusoidal envelope fades the audio contribution at the inner and outer edges. The artwork is an interpretation of the signal. The smaller player canvas displays energy over time. Seeking creates a new buffer source at the selected offset. A revision counter prevents older asynchronous decodes from overwriting newer selections.
+The mixer schedules copies of the source at 0, 300, 600 and 900 milliseconds. At maximum echo their gains are 50%, 29%, 14% and 7%. Their sum stays at one. Gain changes during playback are smoothed over time. The same mixer runs in an OfflineAudioContext for WAV export.
+
+**studio.js** draws 92 rotated contours with 720 points each. Each angle corresponds to a position in the recording. A sinusoidal envelope fades the audio contribution at the inner and outer edges. The artwork and waveform follow the original recording. Seeking recreates each voice at its corresponding offset. A revision counter prevents older asynchronous decodes from overwriting newer selections.
 
 **index.html** and **style.css** provide native controls, keyboard-accessible sliders and a responsive sleeve layout. The runtime uses browser APIs without a server or third-party packages.
 
@@ -44,7 +48,7 @@ npm install --no-save --ignore-scripts playwright-core@1.66.0
 node tests/browser.cjs
 ```
 
-Seven Node tests passed on Windows with Node 26.13.1. They exercise stereo cancellation, silence, single frames, bin boundaries, invalid data, relative amplitude and deterministic synthesis. The Chrome test passed playback clock progression, seeking, palette and depth changes, PNG dimensions, a generated WAV, invalid file recovery, demo restoration and a 375-pixel viewport. It refreshes the synthetic screenshot in docs. [GitHub Actions](https://github.com/BlzeKnght/waveprint-js/actions) runs both suites.
+Nine Node tests passed on Windows. They exercise stereo cancellation, silence, single frames, bin boundaries, invalid data, relative amplitude, deterministic synthesis, echo gain and stereo PCM encoding. The Chrome suite checks playback, changing echo during rendering, seek alignment, PNG dimensions, WAV repeat levels and duration, invalid file recovery, demo restoration and a 375-pixel viewport. It refreshes the synthetic screenshot in docs. [GitHub Actions](https://github.com/BlzeKnght/waveprint-js/actions) runs both suites.
 
 ## Limits and privacy
 

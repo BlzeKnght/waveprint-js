@@ -9,8 +9,7 @@ const palettes = [
 const context = new AudioContext();
 let buffer,
   profile,
-  node,
-  started,
+  playback,
   offset = 0,
   ink = 0,
   revision = 0,
@@ -86,8 +85,8 @@ function printArt() {
   ctx.textAlign = "left";
 }
 function showPosition() {
-  const t = node
-    ? Math.min(buffer.duration, context.currentTime - started)
+  const t = playback
+    ? Math.min(buffer.duration, context.currentTime - playback.started)
     : offset;
   $("seek").value = t;
   $("elapsed").textContent = timestamp(t);
@@ -98,31 +97,24 @@ function showPosition() {
     c.fillStyle = i / 120 < t / buffer.duration ? "#e3451c" : "#201d1a";
     c.fillRect(i * 7.5, 65 - h / 2, 5, h);
   }
-  if (node) frame = requestAnimationFrame(showPosition);
+  if (playback) frame = requestAnimationFrame(showPosition);
 }
 function pause() {
-  if (!node) return;
-  offset = Math.min(buffer.duration, context.currentTime - started);
-  node.onended = null;
-  node.stop();
-  node.disconnect();
-  node = null;
+  if (!playback) return;
+  offset = Math.min(buffer.duration, context.currentTime - playback.started);
+  playback.stop();
+  playback = null;
   cancelAnimationFrame(frame);
   $("play").textContent = "▶";
   $("play").setAttribute("aria-label", "Play");
 }
 function play() {
   if (offset >= buffer.duration) offset = 0;
-  node = context.createBufferSource();
-  node.buffer = buffer;
-  node.connect(context.destination);
-  started = context.currentTime - offset;
-  node.onended = () => {
+  playback = startMix(context, buffer, offset, $("echo").valueAsNumber, () => {
     pause();
     offset = 0;
     showPosition();
-  };
-  node.start(0, offset);
+  });
   $("play").textContent = "Ⅱ";
   $("play").setAttribute("aria-label", "Pause");
   showPosition();
@@ -130,7 +122,7 @@ function play() {
 $("play").onclick = async () => {
   try {
     await context.resume();
-    if (node) pause();
+    if (playback) pause();
     else play();
   } catch {
     $("status").textContent =
@@ -138,7 +130,7 @@ $("play").onclick = async () => {
   }
 };
 $("seek").oninput = () => {
-  const resume = !!node;
+  const resume = !!playback;
   pause();
   offset = Number($("seek").value);
   if (resume) play();
@@ -196,18 +188,40 @@ window.ondrop = (e) => {
   openFile(e.dataTransfer.files[0]);
 };
 $("detail").oninput = printArt;
+$("echo").oninput = () => {
+  const value = $("echo").valueAsNumber;
+  $("amount").textContent = value ? value + "%" : "Off";
+  playback?.setEcho(value);
+};
+
+function download(blob, filename) {
+  if (!blob) {
+    $("status").textContent = "Export failed.";
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+}
 $("save").onclick = () =>
-  $("art").toBlob((blob) => {
-    if (!blob) {
-      $("status").textContent = "Export failed.";
-      return;
-    }
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "waveprint.png";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-  });
+  $("art").toBlob((blob) => download(blob, "waveprint.png"));
+$("saveAudio").onclick = async () => {
+  const button = $("saveAudio");
+  const amount = $("echo").valueAsNumber;
+  button.disabled = true;
+  button.querySelector("span").textContent = "Mixing…";
+  try {
+    const mix = await renderMix(buffer, amount);
+    download(encodeWav(mix), "waveprint-echo-" + amount + ".wav");
+  } catch {
+    $("status").textContent = "Audio export failed. Try a shorter recording.";
+  } finally {
+    button.disabled = false;
+    button.querySelector("span").textContent = "WAV ↓";
+  }
+};
 palettes.forEach(([name, ...colors], i) => {
   const button = document.createElement("button");
   button.title = name;
